@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZachXBT - 360 Creator Analysis | LunarCrush</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #0a0a0a; color: #e0e0e0; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif; line-height: 1.5; }
+  .container { max-width: 1400px; margin: 0 auto; padding: 24px; }
+
+  /* Header */
+  .header { display: flex; align-items: center; gap: 24px; margin-bottom: 32px; padding: 32px; background: linear-gradient(135deg, #141414 0%, #1a1a2e 100%); border: 1px solid #222; border-radius: 16px; }
+  .avatar { width: 96px; height: 96px; border-radius: 50%; border: 3px solid #3b82f6; }
+  .header-info h1 { font-size: 32px; font-weight: 700; color: #fff; }
+  .header-info h1 span { color: #3b82f6; font-weight: 400; font-size: 22px; margin-left: 8px; }
+  .header-info .tagline { color: #888; font-size: 15px; margin-top: 4px; max-width: 800px; }
+  .header-meta { margin-left: auto; text-align: right; }
+  .header-meta .rank { font-size: 14px; color: #888; }
+  .header-meta .rank strong { color: #f59e0b; }
+  .generated { font-size: 12px; color: #555; margin-top: 8px; }
+
+  /* KPI Strip */
+  .kpi-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 32px; }
+  .kpi { background: #141414; border: 1px solid #222; border-radius: 12px; padding: 20px; text-align: center; }
+  .kpi .value { font-size: 28px; font-weight: 700; color: #fff; }
+  .kpi .label { font-size: 13px; color: #888; margin-top: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .kpi .change { font-size: 13px; margin-top: 6px; }
+  .kpi .change.up { color: #22c55e; }
+  .kpi .change.down { color: #ef4444; }
+
+  /* Cards */
+  .card { background: #141414; border: 1px solid #222; border-radius: 12px; padding: 24px; margin-bottom: 24px; }
+  .card h2 { font-size: 18px; font-weight: 600; color: #fff; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+  .card h2 .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .card h2 .dot.blue { background: #3b82f6; }
+  .card h2 .dot.green { background: #22c55e; }
+  .card h2 .dot.yellow { background: #f59e0b; }
+  .card h2 .dot.red { background: #ef4444; }
+  .card h2 .dot.purple { background: #a855f7; }
+
+  /* Grid layouts */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 24px; }
+  @media (max-width: 900px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+  /* Chart containers */
+  .chart-container { position: relative; height: 300px; }
+  .chart-container.tall { height: 400px; }
+
+  /* Posts */
+  .post { border: 1px solid #222; border-radius: 10px; padding: 16px; margin-bottom: 12px; background: #0f0f0f; transition: border-color 0.2s; }
+  .post:hover { border-color: #3b82f6; }
+  .post .post-text { font-size: 14px; color: #ccc; margin-bottom: 10px; line-height: 1.6; }
+  .post .post-meta { display: flex; gap: 16px; font-size: 12px; color: #666; flex-wrap: wrap; }
+  .post .post-meta .eng { color: #3b82f6; font-weight: 600; }
+  .post .post-meta a { color: #555; text-decoration: none; }
+  .post .post-meta a:hover { color: #3b82f6; }
+
+  /* Influence tags */
+  .tag-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tag { display: inline-block; padding: 6px 14px; border-radius: 20px; font-size: 13px; font-weight: 500; border: 1px solid #333; background: #1a1a1a; }
+  .tag .rank { color: #3b82f6; font-weight: 700; margin-left: 4px; }
+
+  /* Mentions */
+  .mention-list { display: flex; flex-wrap: wrap; gap: 8px; }
+  .mention { padding: 5px 12px; border-radius: 16px; font-size: 13px; background: #1a1a2e; border: 1px solid #2a2a4e; color: #8b8bff; }
+
+  /* Sentiment bar */
+  .sentiment-bar-container { margin: 16px 0; }
+  .sentiment-bar { height: 12px; border-radius: 6px; background: #1a1a1a; overflow: hidden; position: relative; }
+  .sentiment-fill { height: 100%; border-radius: 6px; transition: width 0.5s; }
+  .sentiment-labels { display: flex; justify-content: space-between; font-size: 12px; color: #666; margin-top: 6px; }
+  .sentiment-value { font-size: 36px; font-weight: 700; }
+  .sentiment-value.bearish { color: #ef4444; }
+  .sentiment-value.neutral { color: #f59e0b; }
+  .sentiment-value.bullish { color: #22c55e; }
+
+  /* Theme cards */
+  .theme { padding: 12px 16px; border-radius: 8px; margin-bottom: 8px; }
+  .theme.supportive { background: rgba(34, 197, 94, 0.08); border-left: 3px solid #22c55e; }
+  .theme.critical { background: rgba(239, 68, 68, 0.08); border-left: 3px solid #ef4444; }
+  .theme .theme-pct { font-weight: 700; font-size: 14px; }
+  .theme .theme-text { font-size: 13px; color: #999; margin-top: 2px; }
+
+  /* Summary box */
+  .summary { background: linear-gradient(135deg, #0f1729 0%, #141414 100%); border: 1px solid #1e3a5f; border-radius: 12px; padding: 24px; margin-bottom: 24px; }
+  .summary h2 { color: #60a5fa; margin-bottom: 12px; }
+  .summary ul { list-style: none; padding: 0; }
+  .summary li { padding: 8px 0; border-bottom: 1px solid #1a2a3a; font-size: 14px; color: #bbb; }
+  .summary li:last-child { border: none; }
+  .summary li strong { color: #fff; }
+
+  /* Footer */
+  .footer { text-align: center; padding: 32px 0 16px; color: #444; font-size: 12px; }
+  .footer a { color: #3b82f6; text-decoration: none; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- HEADER -->
+  <div class="header">
+    <img class="avatar" src="https://pbs.twimg.com/profile_images/2006489492593455104/7--yA6Jz_200x200.jpg" alt="ZachXBT" />
+    <div class="header-info">
+      <h1>ZachXBT <span>@zachxbt</span></h1>
+      <div class="tagline">Prominent on-chain cryptocurrency investigator. Tracks and exposes crypto scams, DPRK IT worker schemes, exchange exploits, and influencer fraud. Investigations have led to multiple arrests and hundreds of millions in frozen funds.</div>
+    </div>
+    <div class="header-meta">
+      <div class="rank">CreatorRank <strong>#27,704</strong></div>
+      <div class="rank" style="margin-top:4px;">NFTs <strong>#287</strong> | Crypto <strong>#1,150</strong></div>
+      <div class="rank" style="margin-top:4px;">Compliance <strong>#62</strong> | USDC <strong>#25</strong></div>
+      <div class="generated">Generated April 8, 2026 via LunarCrush</div>
+    </div>
+  </div>
+
+  <!-- KPI STRIP -->
+  <div class="kpi-strip">
+    <div class="kpi">
+      <div class="value">982.9K</div>
+      <div class="label">Followers</div>
+      <div class="change up">+17% YoY (from 843.6K)</div>
+    </div>
+    <div class="kpi">
+      <div class="value">916K</div>
+      <div class="label">Engagements (24h)</div>
+      <div class="change up">+72% vs last week</div>
+    </div>
+    <div class="kpi">
+      <div class="value">157M</div>
+      <div class="label">Engagements (1Y)</div>
+      <div class="change down">-25% YoY</div>
+    </div>
+    <div class="kpi">
+      <div class="value">38%</div>
+      <div class="label">Sentiment</div>
+      <div class="change down">Bearish (-29% WoW)</div>
+    </div>
+    <div class="kpi">
+      <div class="value">75</div>
+      <div class="label">Mentions (24h)</div>
+      <div class="change down">-1.8% vs last week</div>
+    </div>
+    <div class="kpi">
+      <div class="value">~3.5/day</div>
+      <div class="label">Posting Frequency</div>
+      <div class="change" style="color:#888;">Avg across last 90 days</div>
+    </div>
+  </div>
+
+  <!-- EXECUTIVE SUMMARY -->
+  <div class="summary">
+    <h2>Key Findings</h2>
+    <ul>
+      <li><strong>Massive growth spike Feb 23-27, 2026:</strong> The Axiom/Broox insider trading investigation drove 12M+ engagements on Feb 26 alone and added ~18K followers in 4 days. This was the single biggest engagement day in the past year.</li>
+      <li><strong>Follower trajectory is strong:</strong> 843K to 983K over 12 months (+17%). Growth is steady with spikes around major investigations. Approaching the 1M milestone.</li>
+      <li><strong>Engagement is extremely spiky:</strong> Ranges from 20K on quiet days to 12M+ on investigation drops. Median daily engagement is ~200-300K. The top 10% of days drive ~60% of total engagement.</li>
+      <li><strong>Sentiment is currently low (38%):</strong> Driven by criticism of Circle/USDC compliance failures. His confrontational style keeps baseline sentiment moderate, but supportive themes (17%) show strong community backing.</li>
+      <li><strong>Content themes:</strong> DPRK/Lazarus Group, Circle/USDC compliance, Axiom insider trading, scam exposure, influencer fraud, government theft (John Daghita/Lick case). Heavy focus on institutional accountability.</li>
+      <li><strong>Cross-platform reach:</strong> Primarily X (95%+ of engagement), with meaningful mentions on TikTok, YouTube, and crypto news outlets.</li>
+    </ul>
+  </div>
+
+  <!-- CHARTS ROW 1: Followers + Engagement -->
+  <div class="grid-2">
+    <div class="card">
+      <h2><span class="dot blue"></span>Follower Growth (1 Year)</h2>
+      <div class="chart-container"><canvas id="followersChart"></canvas></div>
+    </div>
+    <div class="card">
+      <h2><span class="dot green"></span>Daily Engagements (1 Year)</h2>
+      <div class="chart-container"><canvas id="engagementsChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- CHARTS ROW 2: Posts + Mentions -->
+  <div class="grid-2">
+    <div class="card">
+      <h2><span class="dot yellow"></span>Posts Created Per Day</h2>
+      <div class="chart-container"><canvas id="postsChart"></canvas></div>
+    </div>
+    <div class="card">
+      <h2><span class="dot purple"></span>Active Mentions Per Day</h2>
+      <div class="chart-container"><canvas id="mentionsChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- ENGAGEMENT PER FOLLOWER -->
+  <div class="card">
+    <h2><span class="dot blue"></span>Engagement Rate (Engagements / Followers) Over Time</h2>
+    <div class="chart-container"><canvas id="engRateChart"></canvas></div>
+  </div>
+
+  <!-- WEEKLY AGGREGATION -->
+  <div class="card">
+    <h2><span class="dot green"></span>Weekly Engagement Totals</h2>
+    <div class="chart-container tall"><canvas id="weeklyChart"></canvas></div>
+  </div>
+
+  <!-- SENTIMENT -->
+  <div class="grid-2">
+    <div class="card">
+      <h2><span class="dot red"></span>Current Sentiment</h2>
+      <div style="text-align:center; padding: 20px 0;">
+        <div class="sentiment-value bearish">38%</div>
+        <div style="color:#888; font-size:14px; margin-top:4px;">Leaning Bearish</div>
+      </div>
+      <div class="sentiment-bar-container">
+        <div class="sentiment-bar">
+          <div class="sentiment-fill" style="width:38%; background: linear-gradient(90deg, #ef4444, #f59e0b);"></div>
+        </div>
+        <div class="sentiment-labels"><span>0% Bearish</span><span>50% Neutral</span><span>100% Bullish</span></div>
+      </div>
+      <div style="margin-top:16px; font-size:13px; color:#888;">
+        <div>Daily avg: 48% | 1-week: 42% | 1-month: 34%</div>
+        <div>1Y High: 89% (Oct 14) | 1Y Low: 9% (Apr 28)</div>
+      </div>
+    </div>
+    <div class="card">
+      <h2><span class="dot red"></span>Sentiment Themes</h2>
+      <h3 style="font-size:13px; color:#22c55e; margin-bottom:8px; text-transform:uppercase; letter-spacing:1px;">Supportive</h3>
+      <div class="theme supportive">
+        <div class="theme-pct" style="color:#22c55e;">17%</div>
+        <div class="theme-text">Community Engagement & Support -- High levels of positive interaction and backing for ZachXBT's investigative work and transparency efforts.</div>
+      </div>
+      <div class="theme supportive">
+        <div class="theme-pct" style="color:#22c55e;">7%</div>
+        <div class="theme-text">Content Quality & Credibility -- Posts are highly informative and well-received, boosting follower growth and trust in investigations.</div>
+      </div>
+      <h3 style="font-size:13px; color:#ef4444; margin: 16px 0 8px; text-transform:uppercase; letter-spacing:1px;">Critical</h3>
+      <div class="theme critical">
+        <div class="theme-pct" style="color:#ef4444;">60%</div>
+        <div class="theme-text">Circle's Compliance Failures -- Widespread criticism of Circle's slow response and failure to freeze $230M+ USDC during the Drift Protocol exploit.</div>
+      </div>
+      <div class="theme critical">
+        <div class="theme-pct" style="color:#ef4444;">10%</div>
+        <div class="theme-text">Stablecoin Centralization Risks -- Growing unease that crypto is becoming centralized, highlighted by Circle's unilateral freezing power.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOPIC INFLUENCE -->
+  <div class="card">
+    <h2><span class="dot purple"></span>Topic Influence Rankings</h2>
+    <div class="tag-grid">
+      <div class="tag">USDC <span class="rank">#25</span></div>
+      <div class="tag">Compliance <span class="rank">#62</span></div>
+      <div class="tag">USDT <span class="rank">#156</span></div>
+      <div class="tag">NFTs <span class="rank">#287</span></div>
+      <div class="tag">Frozen <span class="rank">#416</span></div>
+      <div class="tag">Solana <span class="rank">#439</span></div>
+      <div class="tag">Ethereum <span class="rank">#548</span></div>
+      <div class="tag">Drift <span class="rank">#651</span></div>
+      <div class="tag">Crypto <span class="rank">#1,150</span></div>
+      <div class="tag">Exchanges <span class="rank">#1,212</span></div>
+      <div class="tag">Hack <span class="rank">#1,485</span></div>
+    </div>
+  </div>
+
+  <!-- TOP MENTIONED ACCOUNTS -->
+  <div class="card">
+    <h2><span class="dot blue"></span>Top Mentioned / Interacted Accounts</h2>
+    <div class="mention-list">
+      <div class="mention">@circle</div>
+      <div class="mention">@jerallaire</div>
+      <div class="mention">@tayvano_</div>
+      <div class="mention">@ca_template</div>
+      <div class="mention">@ethgo9k</div>
+      <div class="mention">@0xclaudiu</div>
+      <div class="mention">@hugotocrypto</div>
+      <div class="mention">@bscnews</div>
+      <div class="mention">@ceazor7</div>
+      <div class="mention">@invest</div>
+    </div>
+    <div style="margin-top:16px;">
+      <h3 style="font-size:14px; color:#888; margin-bottom:8px;">Top Assets Mentioned</h3>
+      <div class="mention-list">
+        <div class="mention" style="background:#1a2e1a; border-color:#2a4e2a; color:#4ade80;">USDC</div>
+        <div class="mention" style="background:#1a2e1a; border-color:#2a4e2a; color:#4ade80;">ETH</div>
+        <div class="mention" style="background:#1a2e1a; border-color:#2a4e2a; color:#4ade80;">SOL</div>
+        <div class="mention" style="background:#1a2e1a; border-color:#2a4e2a; color:#4ade80;">DRIFT</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CROSS PLATFORM -->
+  <div class="card">
+    <h2><span class="dot yellow"></span>Cross-Platform Engagement (24h)</h2>
+    <div class="grid-3" style="text-align:center;">
+      <div>
+        <div style="font-size:28px; font-weight:700; color:#1d9bf0;">371K</div>
+        <div style="font-size:13px; color:#888;">X / Twitter</div>
+        <div style="font-size:12px; color:#555;">97.7% of engagement</div>
+      </div>
+      <div>
+        <div style="font-size:28px; font-weight:700; color:#ff0050;">3.6K</div>
+        <div style="font-size:13px; color:#888;">TikTok</div>
+        <div style="font-size:12px; color:#555;">0.95%</div>
+      </div>
+      <div>
+        <div style="font-size:28px; font-weight:700; color:#ff0000;">3.8K</div>
+        <div style="font-size:13px; color:#888;">YouTube</div>
+        <div style="font-size:12px; color:#555;">1.0%</div>
+      </div>
+    </div>
+    <div class="grid-3" style="text-align:center; margin-top: 16px;">
+      <div>
+        <div style="font-size:28px; font-weight:700; color:#0077b5;">1.2K</div>
+        <div style="font-size:13px; color:#888;">News</div>
+        <div style="font-size:12px; color:#555;">0.33%</div>
+      </div>
+      <div>
+        <div style="font-size:28px; font-weight:700; color:#ff4500;">20</div>
+        <div style="font-size:13px; color:#888;">Reddit</div>
+        <div style="font-size:12px; color:#555;">Minimal</div>
+      </div>
+      <div>
+        <div style="font-size:28px; font-weight:700; color:#e1306c;">1</div>
+        <div style="font-size:13px; color:#888;">Instagram</div>
+        <div style="font-size:12px; color:#555;">Minimal</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOP POSTS -->
+  <div class="card">
+    <h2><span class="dot green"></span>Top Performing Posts (Last 3 Months)</h2>
+
+    <div class="post">
+      <div class="post-text">NEW: Major investigation dropping February 26 on one of cryptos most profitable businesses where multiple employees abused internal data to insider trade over a prolonged period of time</div>
+      <div class="post-meta">
+        <span class="eng">13.8M engagements</span>
+        <span>Feb 23, 2026</span>
+        <a href="https://x.com/zachxbt/status/2025917891678523644" target="_blank">View on X</a>
+      </div>
+    </div>
+
+    <div class="post">
+      <div class="post-text">NEW LEAK: Price sheet of 200+ crypto influencers and their wallet addresses from a project they were recently contacted by to promote. From 160+ accounts who accepted the deal I only saw 5 accounts actually disclose the promotional posts as an advertisement.</div>
+      <div class="post-meta">
+        <span class="eng">7.8M engagements</span>
+        <span>Sep 1, 2025</span>
+        <a href="https://x.com/zachxbt/status/1962485396597776468" target="_blank">View on X</a>
+      </div>
+    </div>
+
+    <div class="post">
+      <div class="post-text">1/ Meet @WheresBroox (Broox Bauer) one of the multiple @AxiomExchange employees allegedly abusing the lack of access controls for internal tools to lookup sensitive user details to insider trade by tracking private wallet activity since early 2025</div>
+      <div class="post-meta">
+        <span class="eng">7.1M engagements</span>
+        <span>Feb 26, 2026</span>
+        <a href="https://x.com/zachxbt/status/2027016064534757659" target="_blank">View on X</a>
+      </div>
+    </div>
+
+    <div class="post">
+      <div class="post-text">In case you are curious how John Daghita (Lick) was able to steal $40M+ from US government seizure addresses. Johns dad owns CMDSS which currently has an active IT government contract in Virginia.</div>
+      <div class="post-meta">
+        <span class="eng">4M engagements</span>
+        <span>Jan 25, 2026</span>
+        <a href="https://x.com/zachxbt/status/2015430549846777964" target="_blank">View on X</a>
+      </div>
+    </div>
+
+    <div class="post">
+      <div class="post-text">On January 10 2026 a victim lost $282M+ worth of LTC & BTC due to a hardware wallet social engineering scam. The attacker began converting the stolen LTC & BTC to Monero via multiple instant exchanges causing the XMR price to sharply increase.</div>
+      <div class="post-meta">
+        <span class="eng">2.7M engagements</span>
+        <span>Jan 16, 2026</span>
+        <a href="https://x.com/zachxbt/status/2012212936735912351" target="_blank">View on X</a>
+      </div>
+    </div>
+
+    <div class="post">
+      <div class="post-text">1/ Meet the threat actor John (Lick) who was caught flexing $23M in a wallet address directly tied to $90M+ in suspected thefts from the US Government in 2024 and multiple other unidentified victims</div>
+      <div class="post-meta">
+        <span class="eng">2.1M engagements</span>
+        <span>Jan 23, 2026</span>
+        <a href="https://x.com/zachxbt/status/2014685263327351116" target="_blank">View on X</a>
+      </div>
+    </div>
+
+    <div class="post">
+      <div class="post-text">Lazarus Group just connected the Bybit hack to the Phemex hack directly on-chain commingling funds from the initial theft address for both incidents.</div>
+      <div class="post-meta">
+        <span class="eng">1.6M engagements</span>
+        <span>Feb 22, 2025</span>
+        <a href="https://x.com/zachxbt/status/1893211577836302365" target="_blank">View on X</a>
+      </div>
+    </div>
+
+    <div class="post">
+      <div class="post-text">1/ Welcome to the Circle $USDC files. $420M+ in alleged compliance failures since 2022 including fifteen cases of the US-regulated stablecoin issuer taking minimal action against illicit funds</div>
+      <div class="post-meta">
+        <span class="eng">848K engagements</span>
+        <span>Apr 3, 2026</span>
+        <a href="https://x.com/zachxbt/status/2040055757211885953" target="_blank">View on X</a>
+      </div>
+    </div>
+
+    <div class="post">
+      <div class="post-text">Community alert: Ledger had another data breach via payment processor Global-e leaking the personal data of customers (name & other contact information).</div>
+      <div class="post-meta">
+        <span class="eng">1.2M engagements</span>
+        <span>Jan 5, 2026</span>
+        <a href="https://x.com/zachxbt/status/2008139053544194545" target="_blank">View on X</a>
+      </div>
+    </div>
+
+    <div class="post">
+      <div class="post-text">1/ I uncovered a coordinated network of 10+ accounts manufacturing viral panic about war and politics to drive traffic to crypto scams. Strategy: Purchase accounts with followers, doompost multiple times per day, promote fake giveaways.</div>
+      <div class="post-meta">
+        <span class="eng">1.1M engagements</span>
+        <span>Mar 23, 2026</span>
+        <a href="https://x.com/zachxbt/status/2035989255395082589" target="_blank">View on X</a>
+      </div>
+    </div>
+
+    <div class="post">
+      <div class="post-text">John Daghita (Lick) was arrested in the Caribbean yesterday as a direct result of my investigation. In late January 2026 I exposed how John stole $46M+ in seized crypto assets from the US government.</div>
+      <div class="post-meta">
+        <span class="eng">1M engagements</span>
+        <span>Mar 5, 2026</span>
+        <a href="https://x.com/zachxbt/status/2029577374057296175" target="_blank">View on X</a>
+      </div>
+    </div>
+
+    <div class="post">
+      <div class="post-text">1/ Recently an unnamed source shared data exfiltrated from an internal North Korean payment server containing 390 accounts, chat logs, crypto transactions. It revealed an intricate $1M/month scheme of fraudulent identities, forged legal documents and crypto-to-fiat conversion.</div>
+      <div class="post-meta">
+        <span class="eng">443K engagements</span>
+        <span>Apr 8, 2026</span>
+        <a href="https://x.com/zachxbt/status/2041873508180095032" target="_blank">View on X</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- INVESTIGATION TIMELINE -->
+  <div class="card">
+    <h2><span class="dot red"></span>Major Investigations Timeline (2025-2026)</h2>
+    <div style="position:relative; padding-left: 24px; border-left: 2px solid #333;">
+      <div style="margin-bottom: 20px;">
+        <div style="position:absolute; left: -6px; width: 10px; height: 10px; background: #ef4444; border-radius: 50%;"></div>
+        <div style="font-size: 12px; color: #666;">Feb 22, 2025</div>
+        <div style="font-size: 14px; color: #fff; font-weight: 600;">Lazarus Group: Bybit-Phemex Connection</div>
+        <div style="font-size: 13px; color: #888;">Linked Bybit and Phemex hacks on-chain. 1.6M engagements.</div>
+      </div>
+      <div style="margin-bottom: 20px;">
+        <div style="position:absolute; left: -6px; width: 10px; height: 10px; background: #f59e0b; border-radius: 50%;"></div>
+        <div style="font-size: 12px; color: #666;">Sep 1, 2025</div>
+        <div style="font-size: 14px; color: #fff; font-weight: 600;">200+ Influencer Price Sheet Leak</div>
+        <div style="font-size: 13px; color: #888;">Exposed undisclosed paid promotions across 160+ crypto influencers. 7.8M engagements.</div>
+      </div>
+      <div style="margin-bottom: 20px;">
+        <div style="position:absolute; left: -6px; width: 10px; height: 10px; background: #3b82f6; border-radius: 50%;"></div>
+        <div style="font-size: 12px; color: #666;">Jan 5, 2026</div>
+        <div style="font-size: 14px; color: #fff; font-weight: 600;">Ledger Data Breach (Global-e)</div>
+        <div style="font-size: 13px; color: #888;">Exposed another Ledger customer data leak via payment processor. 1.2M engagements.</div>
+      </div>
+      <div style="margin-bottom: 20px;">
+        <div style="position:absolute; left: -6px; width: 10px; height: 10px; background: #ef4444; border-radius: 50%;"></div>
+        <div style="font-size: 12px; color: #666;">Jan 16-25, 2026</div>
+        <div style="font-size: 14px; color: #fff; font-weight: 600;">$282M Hardware Wallet Theft + John Daghita (Lick)</div>
+        <div style="font-size: 13px; color: #888;">Exposed $90M+ US government crypto theft via CMDSS contractor. Led to arrest in Caribbean. 6M+ combined engagements.</div>
+      </div>
+      <div style="margin-bottom: 20px;">
+        <div style="position:absolute; left: -6px; width: 10px; height: 10px; background: #a855f7; border-radius: 50%;"></div>
+        <div style="font-size: 12px; color: #666;">Feb 23-26, 2026</div>
+        <div style="font-size: 14px; color: #fff; font-weight: 600;">Axiom Exchange Insider Trading</div>
+        <div style="font-size: 13px; color: #888;">Exposed Axiom employees abusing internal tools for insider trading. 12M+ engagements on drop day. Biggest single day in the past year.</div>
+      </div>
+      <div style="margin-bottom: 20px;">
+        <div style="position:absolute; left: -6px; width: 10px; height: 10px; background: #22c55e; border-radius: 50%;"></div>
+        <div style="font-size: 12px; color: #666;">Mar 23, 2026</div>
+        <div style="font-size: 14px; color: #fff; font-weight: 600;">Coordinated Doompost Scam Network</div>
+        <div style="font-size: 13px; color: #888;">Uncovered 10+ accounts manufacturing war/politics panic to drive crypto scam traffic. 1.1M engagements.</div>
+      </div>
+      <div style="margin-bottom: 20px;">
+        <div style="position:absolute; left: -6px; width: 10px; height: 10px; background: #ef4444; border-radius: 50%;"></div>
+        <div style="font-size: 12px; color: #666;">Apr 2-3, 2026</div>
+        <div style="font-size: 14px; color: #fff; font-weight: 600;">Circle USDC Files + Drift Hack Response</div>
+        <div style="font-size: 13px; color: #888;">Exposed $420M+ in Circle compliance failures. Criticized 6-hour window where $230M+ USDC went unfrozen during Drift exploit.</div>
+      </div>
+      <div style="margin-bottom: 0;">
+        <div style="position:absolute; left: -6px; width: 10px; height: 10px; background: #f59e0b; border-radius: 50%;"></div>
+        <div style="font-size: 12px; color: #666;">Apr 7-8, 2026</div>
+        <div style="font-size: 14px; color: #fff; font-weight: 600;">DPRK Payment Server Data Leak</div>
+        <div style="font-size: 13px; color: #888;">Analyzed 390 accounts from exfiltrated North Korean payment server. Revealed $1M/month fraud scheme.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- POSTING PATTERN -->
+  <div class="card">
+    <h2><span class="dot yellow"></span>Posting Pattern Analysis</h2>
+    <div class="chart-container"><canvas id="postingPatternChart"></canvas></div>
+  </div>
+
+  <div class="footer">
+    Built with LunarCrush data | <a href="https://lunarcrush.com/creator/x/zachxbt" target="_blank">View on LunarCrush</a> | Dashboard generated April 8, 2026
+  </div>
+
+</div>
+
+<script>
+// === TIME SERIES DATA ===
+const rawData = [
+  ["2025-04-10",45356,84,843633,1],["2025-04-11",63460,85,843882,1],["2025-04-12",99900,85,843900,4],["2025-04-13",622860,82,844599,4],["2025-04-14",303147,81,845851,2],["2025-04-15",83039,78,846454,0],["2025-04-16",153649,83,846566,3],["2025-04-17",96291,78,846797,1],["2025-04-18",218825,78,846855,4],["2025-04-19",357332,83,847036,7],["2025-04-20",85278,81,847349,0],["2025-04-21",527069,87,848045,12],["2025-04-22",179921,83,848365,0],["2025-04-23",147208,84,848745,2],["2025-04-24",44193,76,848979,0],["2025-04-25",39294,71,849479,0],["2025-04-26",35035,72,849493,1],["2025-04-27",785432,75,850001,0],["2025-04-28",2070329,77,852182,4],["2025-04-29",472163,69,853192,1],["2025-04-30",567819,69,853540,4],
+  ["2025-05-01",106690,69,853468,0],["2025-05-02",574517,65,853861,4],["2025-05-03",315568,64,854519,0],["2025-05-04",181742,60,855076,0],["2025-05-05",118417,62,855501,0],["2025-05-06",102753,59,855970,0],["2025-05-07",80053,60,856242,1],["2025-05-08",82694,60,856636,1],["2025-05-09",714684,65,857002,7],["2025-05-10",368572,61,857293,1],["2025-05-11",75438,62,857498,0],["2025-05-12",43460,61,858020,0],["2025-05-13",74263,59,858289,1],["2025-05-14",59967,58,858791,0],["2025-05-15",296437,63,859164,6],["2025-05-16",515477,61,858404,3],["2025-05-17",93251,61,858614,0],["2025-05-18",35650,62,858819,0],["2025-05-19",40091,60,859838,0],["2025-05-20",73668,61,861029,0],["2025-05-21",172295,66,861058,4],["2025-05-22",104359,70,861320,3],["2025-05-23",102832,62,861854,0],["2025-05-24",144101,60,862131,1],["2025-05-25",144443,60,862361,0],["2025-05-26",281517,65,862543,1],["2025-05-27",560101,71,862920,7],["2025-05-28",623148,73,863656,7],["2025-05-29",365523,80,863840,0],["2025-05-30",341638,83,864085,2],["2025-05-31",478304,81,864408,7],
+  ["2025-06-01",272562,83,865018,2],["2025-06-02",517669,89,865701,7],["2025-06-03",88673,81,866075,2],["2025-06-04",113316,77,866230,1],["2025-06-05",26991,71,866237,0],["2025-06-06",20901,61,866397,0],["2025-06-07",28944,61,866453,1],["2025-06-08",132134,61,866468,0],["2025-06-09",127950,61,866746,1],["2025-06-10",41561,56,866879,0],["2025-06-11",45539,56,866864,1],["2025-06-12",30409,54,867040,1],["2025-06-13",40031,56,867114,2],["2025-06-14",100339,56,867119,3],["2025-06-15",115025,59,867171,0],["2025-06-16",1606744,77,867852,17],["2025-06-17",338552,78,868195,0],["2025-06-18",662546,89,869296,7],["2025-06-19",141304,99,869763,1],["2025-06-20",119055,112,869576,2],["2025-06-21",195785,113,869637,5],["2025-06-22",88551,111,870414,1],["2025-06-23",1002948,120,871205,12],["2025-06-24",311742,121,871542,1],["2025-06-25",427932,124,871678,3],["2025-06-26",246122,99,871807,1],["2025-06-27",603256,111,871995,10],["2025-06-28",663964,120,872102,1],["2025-06-29",315825,108,872223,2],["2025-06-30",232463,119,872372,3],
+  ["2025-07-01",310768,99,872535,3],["2025-07-02",1052123,118,872979,9],["2025-07-03",802572,136,873445,1],["2025-07-04",184767,118,873623,0],["2025-07-05",170509,116,873799,1],["2025-07-06",56298,109,873807,2],["2025-07-07",114673,105,874032,5],["2025-07-08",132167,108,874036,3],["2025-07-09",216676,122,874319,5],["2025-07-10",52303,107,874698,0],["2025-07-11",51537,106,874854,2],["2025-07-12",33687,102,874964,0],["2025-07-13",46742,101,875019,0],["2025-07-14",337888,118,875247,10],["2025-07-15",74311,117,875345,3],["2025-07-16",135173,123,875522,5],["2025-07-17",94836,119,875697,1],["2025-07-18",152085,127,875823,7],["2025-07-19",667413,124,876864,10],["2025-07-20",693631,129,877330,1],["2025-07-21",986236,136,878625,6],["2025-07-22",1515688,142,880087,19],["2025-07-23",471071,142,881053,1],["2025-07-24",526040,138,881748,7],["2025-07-25",180448,127,882305,1],["2025-07-26",86672,124,882488,0],["2025-07-27",122352,123,882735,2],["2025-07-28",133136,125,883217,1],["2025-07-29",543105,117,883439,6],["2025-07-30",421413,129,883699,8],["2025-07-31",289705,122,884135,3],
+  ["2025-08-01",91462,126,884242,3],["2025-08-02",72175,110,884408,2],["2025-08-03",38367,104,884637,0],["2025-08-04",50908,106,884893,1],["2025-08-05",149824,107,885577,4],["2025-08-06",304773,106,886606,2],["2025-08-07",41187,111,886783,0],["2025-08-08",33777,97,886872,0],["2025-08-09",50115,88,887156,0],["2025-08-10",51562,86,887354,1],["2025-08-11",122525,90,887582,1],["2025-08-12",199104,101,887667,3],["2025-08-13",1100891,119,888387,14],["2025-08-14",359211,112,888754,0],["2025-08-15",74892,104,888978,0],["2025-08-16",45610,105,889117,0],["2025-08-17",181473,101,889348,1],["2025-08-18",824254,103,889632,9],["2025-08-19",166776,106,889869,1],["2025-08-20",81743,117,889973,2],["2025-08-21",588190,118,890252,12],["2025-08-22",303588,127,890561,1],["2025-08-23",356953,123,890796,7],["2025-08-24",181808,134,891376,2],["2025-08-25",589781,130,891783,8],["2025-08-26",230833,117,892031,3],["2025-08-27",104549,132,892195,0],["2025-08-28",482282,133,893405,9],["2025-08-29",196459,135,893953,1],["2025-08-30",161620,133,894367,1],["2025-08-31",111536,137,894706,0],
+  ["2025-09-01",4577277,130,900071,5],["2025-09-02",2427646,149,903739,1],["2025-09-03",341849,142,904522,0],["2025-09-04",119697,130,904883,0],["2025-09-05",82896,133,905130,0],["2025-09-06",78531,116,905406,1],["2025-09-07",120862,124,905680,1],["2025-09-08",245507,132,906241,4],["2025-09-09",178408,128,906612,2],["2025-09-10",183299,125,907501,0],["2025-09-11",368467,128,907733,3],["2025-09-12",239613,135,907974,3],["2025-09-13",220153,131,907973,4],["2025-09-14",280142,109,908057,6],["2025-09-15",164478,108,908236,3],["2025-09-16",57200,142,908299,0],["2025-09-17",438027,136,908639,7],["2025-09-18",635313,143,908982,4],["2025-09-19",479733,144,909540,2],["2025-09-20",264798,131,909586,0],["2025-09-21",396772,142,909690,6],["2025-09-22",320745,137,910591,6],["2025-09-23",110210,126,910875,1],["2025-09-24",73073,136,911128,1],["2025-09-25",102853,137,911334,1],["2025-09-26",64681,132,911638,2],["2025-09-27",80079,124,911658,1],["2025-09-28",130721,124,911869,2],["2025-09-29",141962,118,912160,2],["2025-09-30",223729,131,912274,3],
+  ["2025-10-01",97902,121,912312,0],["2025-10-02",111614,117,912405,1],["2025-10-03",368110,117,912576,9],["2025-10-04",243532,119,912815,0],["2025-10-05",310138,120,913087,0],["2025-10-06",1112382,128,913235,2],["2025-10-07",378098,120,913330,3],["2025-10-08",323431,128,913360,5],["2025-10-09",296030,127,913727,0],["2025-10-10",415452,138,913906,3],["2025-10-11",333059,125,914220,2],["2025-10-12",267923,118,914655,5],["2025-10-13",236615,122,914925,4],["2025-10-14",484039,127,915085,6],["2025-10-15",1071756,153,915164,20],["2025-10-16",373125,149,916810,4],["2025-10-17",499167,142,917681,4],["2025-10-18",325077,136,918059,2],["2025-10-19",1017394,146,918604,10],["2025-10-20",975464,154,919203,3],["2025-10-21",984239,165,919707,22],["2025-10-22",440666,163,920159,1],["2025-10-23",287308,155,920412,0],["2025-10-24",415216,142,920783,4],["2025-10-25",252022,141,920847,6],["2025-10-26",100743,143,920918,1],["2025-10-27",165747,148,921092,3],["2025-10-28",352371,154,921350,6],["2025-10-29",477534,171,921553,7],["2025-10-30",540827,158,921807,7],["2025-10-31",745417,166,923072,8],
+  ["2025-11-01",246920,172,924149,1],["2025-11-02",428365,166,924656,6],["2025-11-03",187357,166,925077,3],["2025-11-04",426911,171,925138,6],["2025-11-05",468810,205,925719,9],["2025-11-06",594504,217,927681,11],["2025-11-07",470784,201,928887,5],["2025-11-08",625878,187,929289,4],["2025-11-09",442630,162,929533,1],["2025-11-10",427286,177,929709,3],["2025-11-11",211935,175,930205,1],["2025-11-12",74905,163,930378,1],["2025-11-13",109517,165,930395,3],["2025-11-14",42962,150,930379,0],["2025-11-15",24147,139,930298,0],["2025-11-16",228397,136,930387,1],["2025-11-17",253108,141,930591,0],["2025-11-18",663457,150,930640,10],["2025-11-19",187185,169,930831,0],["2025-11-20",170301,152,930928,3],["2025-11-21",109395,141,930894,0],["2025-11-22",112741,123,930904,1],["2025-11-23",102970,134,930868,0],["2025-11-24",91997,141,930909,0],["2025-11-25",83542,142,930960,0],["2025-11-26",334591,145,930982,1],["2025-11-27",101500,140,930979,0],["2025-11-28",26006,152,930833,0],["2025-11-29",19876,120,930746,0],["2025-11-30",18976,120,930767,0],
+  ["2025-12-01",590380,125,930866,2],["2025-12-02",107720,127,931041,4],["2025-12-03",63357,127,931104,0],["2025-12-04",208718,125,931093,5],["2025-12-05",232813,131,931089,0],["2025-12-06",169133,99,931271,0],["2025-12-07",216174,90,931298,0],["2025-12-08",437596,102,931394,6],["2025-12-09",555269,114,931622,2],["2025-12-10",517463,117,931701,7],["2025-12-11",268285,120,931626,2],["2025-12-12",228737,103,931672,2],["2025-12-13",57522,118,931716,0],["2025-12-14",232984,110,931774,4],["2025-12-15",296485,121,932032,4],["2025-12-16",126769,119,932196,0],["2025-12-17",130019,124,932162,0],["2025-12-18",204585,112,932257,0],["2025-12-19",279747,121,932307,3],["2025-12-20",208399,111,932769,1],["2025-12-21",212090,102,933045,2],["2025-12-22",92709,114,933126,0],["2025-12-23",42620,101,933194,0],["2025-12-24",75731,101,933196,0],["2025-12-25",146220,120,933425,2],["2025-12-26",335959,120,934157,3],["2025-12-27",286841,116,934272,1],["2025-12-28",461287,120,934320,1],["2025-12-29",1012020,117,935161,15],["2025-12-30",461390,120,935554,0],["2025-12-31",131014,118,935604,0],
+  ["2026-01-01",363511,118,935658,4],["2026-01-02",186775,118,935991,1],["2026-01-03",260883,118,936137,4],["2026-01-04",165938,128,936224,0],["2026-01-05",132098,135,936714,4],["2026-01-06",159727,131,937019,2],["2026-01-07",163180,129,937148,0],["2026-01-08",202937,120,937294,0],["2026-01-09",221488,130,937303,0],["2026-01-10",391403,118,937293,3],["2026-01-11",383657,112,937340,0],["2026-01-12",217841,120,937353,1],["2026-01-13",183194,113,937380,0],["2026-01-14",143547,128,937390,0],["2026-01-15",473380,124,937620,7],["2026-01-16",530642,141,938402,6],["2026-01-17",609527,131,939440,4],["2026-01-18",553711,130,940198,2],["2026-01-19",1128995,136,940713,5],["2026-01-20",1341338,142,941518,5],["2026-01-21",769543,147,941710,0],["2026-01-22",596131,133,941832,0],["2026-01-23",2174811,145,942141,23],["2026-01-24",1694039,155,942367,6],["2026-01-25",1605979,163,942616,11],["2026-01-26",3138554,180,943844,9],["2026-01-27",1103742,191,944385,3],["2026-01-28",396916,165,944669,1],["2026-01-29",243720,151,944870,2],["2026-01-30",129755,204,944982,0],["2026-01-31",163732,164,945057,1],
+  ["2026-02-01",101462,135,945179,0],["2026-02-02",164661,190,945251,1],["2026-02-03",160649,154,945353,0],["2026-02-04",269044,150,945436,4],["2026-02-05",445517,157,945715,14],["2026-02-06",303204,153,945798,12],["2026-02-07",234795,150,945985,1],["2026-02-08",139456,148,946075,0],["2026-02-09",650390,140,946212,9],["2026-02-10",368454,153,946443,4],["2026-02-11",105286,199,946678,1],["2026-02-12",545190,203,946721,5],["2026-02-13",276935,197,946748,4],["2026-02-14",405859,206,946804,8],["2026-02-15",160350,189,946921,2],["2026-02-16",264985,206,947120,1],["2026-02-17",174883,218,947137,0],["2026-02-18",426820,175,947165,1],["2026-02-19",168489,160,947210,1],["2026-02-20",138973,195,947264,3],["2026-02-21",796933,179,947372,2],["2026-02-22",488007,160,947485,1],["2026-02-23",5910592,202,955920,12],["2026-02-24",3929764,212,965268,2],["2026-02-25",1575172,232,969034,3],["2026-02-26",12026061,256,978702,39],["2026-02-27",4253253,254,980380,8],["2026-02-28",743208,221,980772,4],
+  ["2026-03-01",212724,210,980908,0],["2026-03-02",144000,184,980989,0],["2026-03-03",101669,180,981127,0],["2026-03-04",212270,176,981246,0],["2026-03-05",1502338,177,982392,14],["2026-03-06",554723,187,982928,0],["2026-03-07",173163,187,983181,0],["2026-03-08",471493,159,983318,3],["2026-03-09",441065,196,983574,6],["2026-03-10",454206,204,983768,4],["2026-03-11",429968,214,983849,6],["2026-03-12",86130,194,983838,0],["2026-03-13",59126,171,983866,0],["2026-03-14",231382,198,983849,0],["2026-03-15",1093868,177,983855,0],["2026-03-16",152690,184,983924,1],["2026-03-17",71217,134,983998,0],["2026-03-18",592288,176,983997,14],["2026-03-19",202663,178,983509,3],["2026-03-20",76946,147,983513,0],["2026-03-21",389400,159,983677,1],["2026-03-22",92516,164,983694,3],["2026-03-23",1579745,189,984219,26],["2026-03-24",1526131,209,984762,21],["2026-03-25",1203407,197,985065,8],["2026-03-26",518978,230,985278,10],["2026-03-27",92497,182,985327,3],["2026-03-28",256899,209,985414,7],["2026-03-29",174251,199,985408,3],["2026-03-30",227340,199,985530,2],["2026-03-31",155327,193,985679,1],
+  ["2026-04-01",75283,23,985897,1],["2026-04-02",960049,62,986248,20],["2026-04-03",1439205,80,986612,29],["2026-04-04",465881,71,986623,1],["2026-04-05",326058,66,985462,2],["2026-04-06",158516,60,984585,3],["2026-04-07",516828,61,984464,3],["2026-04-08",874798,72,null,17]
+];
+
+const dates = rawData.map(d => d[0]);
+const engagements = rawData.map(d => d[1]);
+const mentions = rawData.map(d => d[2]);
+const followers = rawData.map(d => d[3]);
+const postsCreated = rawData.map(d => d[4]);
+
+// Common chart options
+const commonOpts = {
+  responsive: true,
+  maintainAspectRatio: false,
+  plugins: { legend: { display: false } },
+  scales: {
+    x: {
+      type: 'time',
+      time: { unit: 'month', displayFormats: { month: 'MMM yyyy' } },
+      grid: { color: '#1a1a1a' },
+      ticks: { color: '#666', maxRotation: 0 }
+    },
+    y: {
+      grid: { color: '#1a1a1a' },
+      ticks: { color: '#666' }
+    }
+  }
+};
+
+// 1. Followers Chart
+new Chart(document.getElementById('followersChart'), {
+  type: 'line',
+  data: {
+    labels: dates,
+    datasets: [{
+      data: followers.map((v,i) => ({x: dates[i], y: v})),
+      borderColor: '#3b82f6',
+      backgroundColor: 'rgba(59,130,246,0.08)',
+      fill: true,
+      pointRadius: 0,
+      borderWidth: 2,
+      tension: 0.3
+    }]
+  },
+  options: {
+    ...commonOpts,
+    scales: {
+      ...commonOpts.scales,
+      y: { ...commonOpts.scales.y, ticks: { ...commonOpts.scales.y.ticks, callback: v => (v/1000).toFixed(0)+'K' } }
+    }
+  }
+});
+
+// 2. Engagements Chart
+new Chart(document.getElementById('engagementsChart'), {
+  type: 'bar',
+  data: {
+    labels: dates,
+    datasets: [{
+      data: engagements.map((v,i) => ({x: dates[i], y: v})),
+      backgroundColor: engagements.map(v => v > 2000000 ? '#ef4444' : v > 500000 ? '#f59e0b' : '#22c55e40'),
+      borderRadius: 2
+    }]
+  },
+  options: {
+    ...commonOpts,
+    scales: {
+      ...commonOpts.scales,
+      y: { ...commonOpts.scales.y, ticks: { ...commonOpts.scales.y.ticks, callback: v => v >= 1000000 ? (v/1000000).toFixed(0)+'M' : (v/1000).toFixed(0)+'K' } }
+    }
+  }
+});
+
+// 3. Posts Chart
+new Chart(document.getElementById('postsChart'), {
+  type: 'bar',
+  data: {
+    labels: dates,
+    datasets: [{
+      data: postsCreated.map((v,i) => ({x: dates[i], y: v})),
+      backgroundColor: postsCreated.map(v => v > 15 ? '#a855f7' : v > 5 ? '#f59e0b80' : '#3b82f640'),
+      borderRadius: 2
+    }]
+  },
+  options: commonOpts
+});
+
+// 4. Mentions Chart
+new Chart(document.getElementById('mentionsChart'), {
+  type: 'line',
+  data: {
+    labels: dates,
+    datasets: [{
+      data: mentions.map((v,i) => ({x: dates[i], y: v})),
+      borderColor: '#a855f7',
+      backgroundColor: 'rgba(168,85,247,0.08)',
+      fill: true,
+      pointRadius: 0,
+      borderWidth: 2,
+      tension: 0.3
+    }]
+  },
+  options: commonOpts
+});
+
+// 5. Engagement Rate
+const engRate = engagements.map((v,i) => followers[i] ? (v / followers[i] * 100) : null);
+new Chart(document.getElementById('engRateChart'), {
+  type: 'line',
+  data: {
+    labels: dates,
+    datasets: [{
+      data: engRate.map((v,i) => ({x: dates[i], y: v})),
+      borderColor: '#f59e0b',
+      backgroundColor: 'rgba(245,158,11,0.06)',
+      fill: true,
+      pointRadius: 0,
+      borderWidth: 2,
+      tension: 0.3
+    }]
+  },
+  options: {
+    ...commonOpts,
+    scales: {
+      ...commonOpts.scales,
+      y: { ...commonOpts.scales.y, ticks: { ...commonOpts.scales.y.ticks, callback: v => v.toFixed(0)+'%' } }
+    }
+  }
+});
+
+// 6. Weekly Chart
+function aggregateWeekly(dates, values) {
+  const weeks = {};
+  dates.forEach((d, i) => {
+    const dt = new Date(d);
+    const weekStart = new Date(dt);
+    weekStart.setDate(dt.getDate() - dt.getDay());
+    const key = weekStart.toISOString().split('T')[0];
+    if (!weeks[key]) weeks[key] = 0;
+    weeks[key] += values[i] || 0;
+  });
+  return { labels: Object.keys(weeks), values: Object.values(weeks) };
+}
+const weekly = aggregateWeekly(dates, engagements);
+new Chart(document.getElementById('weeklyChart'), {
+  type: 'bar',
+  data: {
+    labels: weekly.labels,
+    datasets: [{
+      data: weekly.values.map((v,i) => ({x: weekly.labels[i], y: v})),
+      backgroundColor: weekly.values.map(v => v > 10000000 ? '#ef4444' : v > 3000000 ? '#f59e0b' : '#3b82f680'),
+      borderRadius: 3
+    }]
+  },
+  options: {
+    ...commonOpts,
+    scales: {
+      ...commonOpts.scales,
+      y: { ...commonOpts.scales.y, ticks: { ...commonOpts.scales.y.ticks, callback: v => (v/1000000).toFixed(1)+'M' } }
+    }
+  }
+});
+
+// 7. Posting Pattern - monthly aggregation
+function aggregateMonthly(dates, values) {
+  const months = {};
+  dates.forEach((d, i) => {
+    const key = d.substring(0, 7);
+    if (!months[key]) months[key] = { total: 0, days: 0 };
+    months[key].total += values[i] || 0;
+    months[key].days++;
+  });
+  return {
+    labels: Object.keys(months),
+    totals: Object.values(months).map(m => m.total),
+    avgs: Object.values(months).map(m => (m.total / m.days).toFixed(1))
+  };
+}
+const monthlyPosts = aggregateMonthly(dates, postsCreated);
+new Chart(document.getElementById('postingPatternChart'), {
+  type: 'bar',
+  data: {
+    labels: monthlyPosts.labels,
+    datasets: [
+      {
+        label: 'Total Posts',
+        data: monthlyPosts.totals,
+        backgroundColor: '#3b82f680',
+        borderRadius: 4,
+        yAxisID: 'y'
+      },
+      {
+        label: 'Avg/Day',
+        data: monthlyPosts.avgs,
+        type: 'line',
+        borderColor: '#f59e0b',
+        pointBackgroundColor: '#f59e0b',
+        pointRadius: 4,
+        borderWidth: 2,
+        yAxisID: 'y1'
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { display: true, labels: { color: '#888' } } },
+    scales: {
+      x: { grid: { color: '#1a1a1a' }, ticks: { color: '#666' } },
+      y: { position: 'left', grid: { color: '#1a1a1a' }, ticks: { color: '#3b82f6' }, title: { display: true, text: 'Total Posts', color: '#3b82f6' } },
+      y1: { position: 'right', grid: { display: false }, ticks: { color: '#f59e0b' }, title: { display: true, text: 'Avg per Day', color: '#f59e0b' } }
+    }
+  }
+});
+</script>
+</body>
+</html>
